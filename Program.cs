@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using pruebaApi.Data;
 
 namespace pruebaApi
 {
@@ -7,16 +9,21 @@ namespace pruebaApi
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
-
             builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
+            builder.Services.AddDbContext<VeterinaryDbContext>(options =>
+                options.UseSqlite(builder.Configuration.GetConnectionString("VeterinaryDatabase")
+                    ?? "Data Source=veterinary.db"));
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            using (var scope = app.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<VeterinaryDbContext>();
+                dbContext.Database.EnsureCreated();
+            }
+
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
@@ -26,7 +33,6 @@ namespace pruebaApi
             app.UseHttpsRedirection();
 
             app.UseAuthorization();
-
 
             app.MapControllers();
 
